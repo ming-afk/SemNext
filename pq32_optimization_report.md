@@ -91,6 +91,41 @@ discussed below:
   packed 4-bit (32 B) code fails. A genuine equal-memory 4-bit test still needs packed codes and a
   matching decode path.
 
+## Paper NDC vs this work metric
+
+The paper evaluates NDC (query-to-vector distance computations), not latency. Under the strict
+reading of that metric, our two structural optimizations are mostly invisible:
+
+| NDC (% of linear scan) | K=10 | K=100 | K=1000 |
+|---|---:|---:|---:|
+| `pq32_m0` | 5.197 | 17.536 | 49.483 |
+| `pq32_cluster` | 5.196 | 17.532 | 49.474 |
+| `pq32_prog` | 5.197 | 17.536 | 49.483 |
+| `pq32_both` | 5.196 | 17.532 | 49.474 |
+
+Here NDC counts only full query-to-vector distances: HNSW graph distances + TA passage scoring +
+the exact checks of certificate survivors. It does not count the PQ compressed-code bound pass
+(the cost the work metric exists to expose) or k-means centroid distances (the cluster arms would
+add 0.64% of a linear scan if counted).
+
+- **Progressive early-exit changes NDC by exactly zero.** It returns the same survivors and only
+  stops reading subspaces earlier.
+- **Cluster-skip changes NDC by ~0.02% relative**, because it avoids a small number of
+  false-positive exact survivor checks. At K=10 the work reduction 31.80% → 19.34% becomes
+  5.1970% → 5.1956% NDC.
+- **Bound tightness is what moves NDC.** At the same 32-byte code prefix, PCA32 has *higher* NDC
+  than PQ32 (10.77% vs 5.20% at K=10, 30.39% vs 17.54% at K=100, 60.41% vs 49.48% at K=1000)
+  because its tail bound is looser. PCA64/PCA128 lower NDC (2.89%/1.87% at K=10) but store
+  ~204 B/vector vs PQ32's 36 B/vector.
+- **If NDC is meant to count compressed-code bounds too, the charging rule must be stated.** Does
+  one (query vector, vector) bound count as one distance? Do partial progressive reads count
+  fractionally? An unweighted per-pair count still hides progressive early-exit.
+
+Recommendation: if the paper reports NDC only, report NDC and the byte-weighted work metric side
+by side, and do not claim the cluster/progressive conversion as an NDC win. The NDC lever is a
+tighter bound (larger PCA prefix, IVF residual, per-subspace reconstruction error), which is the
+opposite trade-off from the fixed-pass structural savings measured here.
+
 ## Key findings
 
 1. **The conversion works on the work metric.** At K=10, cluster-skip + progressive cut PQ32 work

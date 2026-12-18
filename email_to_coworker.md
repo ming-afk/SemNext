@@ -37,8 +37,11 @@ bounds are lower bounds by construction):**
 
 **To make our numbers directly comparable to yours, can we align on:**
 
-- Work metric: total work (including code/bound passes) vs. exact distances only, and the
-  unit (one 128-d distance; a PQ code = (B+2)/128).
+- Work metric / NDC: if NDC counts only exact query-to-vector distances, our cluster-skip and
+  progressive gains are nearly invisible (they reduce the compressed-code pass; NDC moves only
+  ~0.02%); if NDC counts compressed-code bound evaluations, how is a partial progressive bound
+  charged? We can report both NDC and byte-weighted work (unit: one 128-d distance; a PQ code =
+  (B+2)/128).
 - Byte budget: equal bytes vs. equal memory, and whether to also report wall-clock latency —
   our arms rank differently on work vs. latency (the no-HNSW variant is fastest but does 2.4x
   more work). For memory, PQ's 256-codeword-per-subspace codebook is only ~128 KiB for PQ32
