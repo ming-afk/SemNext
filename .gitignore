@@ -11,3 +11,20 @@ var/
 .vs/
 **.DS_Store
 *.pyc
+
+# --- SemNext benchmark / experiment artifacts (not for version control) ---
+__pycache__/
+*.pyc
+emission_bench/emission_bench
+semnext_lotte_bench/chamfer_bench_v6
+*.bin
+*.zip
+*.pdf
+mnist_data/
+figures/
+pgvector_iterative_ndc_test/
+pgvector_iterative_ndc_test 2/
+claude-session-multi-vector/
+multi-vector-search/
+profile_coworker_hnsw_ta/
+semnext_lotte_bench/
