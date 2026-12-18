@@ -25,14 +25,12 @@ def load(path):
             k = parts[col["k"]]
             method = parts[col["method"]]
             rec = {name: parts[col[name]] for name in
-                   ("total_ms", "certificate_ms", "work_fraction", "recall",
-                    "passages_scored", "missed_passages", "certificate_survivors",
-                    "cluster_skipped_fraction", "max_score_error")}
+                   ("total_ms", "certificate_ms", "work_fraction",
+                    "recall_vs_ground_truth", "max_score_error")}
             rows[(k, method)]["total_ms"].append(float(rec["total_ms"]))
             rows[(k, method)]["certificate_ms"].append(float(rec["certificate_ms"]))
             rows[(k, method)]["work"].append(float(rec["work_fraction"]) * 100.0)
-            rows[(k, method)]["recall"].append(float(rec["recall"]))
-            rows[(k, method)]["missed"].append(int(rec["missed_passages"]))
+            rows[(k, method)]["recall"].append(float(rec["recall_vs_ground_truth"]))
             rows[(k, method)]["max_error"].append(float(rec["max_score_error"]))
     return rows
 
@@ -52,7 +50,7 @@ def main():
     for k in ks:
         print(f"\n===== K = {k} =====")
         print(f"{'method':34s} {'work med':>9s} {'work mean':>10s} {'lat med ms':>11s} "
-              f"{'cert med ms':>12s} {'recall':>8s} {'missed':>7s} {'max_err':>9s}")
+              f"{'cert med ms':>12s} {'recall min':>10s} {'q<1':>4s} {'max_err':>9s}")
         for m in methods:
             d = merged[(k, m)]
             if not d["work"]:
@@ -62,9 +60,9 @@ def main():
             tm = st.median(d["total_ms"])
             cm = st.median(d["certificate_ms"])
             rc = min(d["recall"])
-            mi = sum(d["missed"])
+            below_one = sum(1 for value in d["recall"] if value < 1.0 - 1e-9)
             me = max(d["max_error"])
-            print(f"{m:34s} {wm:9.2f} {wa:10.2f} {tm:11.2f} {cm:12.2f} {rc:8.5f} {mi:7d} {me:9.3g}")
+            print(f"{m:34s} {wm:9.2f} {wa:10.2f} {tm:11.2f} {cm:12.2f} {rc:10.5f} {below_one:4d} {me:9.3g}")
 
 
 if __name__ == "__main__":

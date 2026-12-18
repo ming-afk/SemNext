@@ -6,9 +6,11 @@ ring bound that skips whole clusters before touching any code, and (2) **progres
 that reads only as many code bytes as needed to prune a vector. This note ports both to PQ32 and
 measures whether they break PQ's flat bound-pass floor.
 
-All arms are provably exact: recall 1.0 on every query, 0 missed passages, 0 bound violations
-(300 random queries, seed `4201923347`, LoTTE / ColBERTv2, 40.9M vectors, 268,893 passages,
-192-core AVX-512 node).
+All arms are provably exact: the bounds are lower bounds by construction, and the measured runs
+returned the exact top-K on every query (recall 1.00000 on all 3,600 method×query×K rows, max
+score error ≤ 2.4e-7 vs the fp32 ground truth, no query with a missed top-K passage). Data: 300
+random queries, seed `4201923347`, LoTTE / ColBERTv2, 40.9M vectors, 268,893 passages, 192-core
+AVX-512 node.
 
 ## Methods (all share step-1 HNSW-TA, so equal passages get bit-identical scores)
 
@@ -18,7 +20,7 @@ All arms are provably exact: recall 1.0 on every query, 0 missed passages, 0 bou
 | `pq32_cluster` | flat PQ32 + k-means cluster-skip (ring bound `‖q−c‖ − r_c`) |
 | `pq32_prog` | PQ32 + progressive bound: accumulate sub-distances in variance order, early-exit when `sqrt(partial) − e_v ≥ t_j` |
 | `pq32_both` | PQ32 + cluster-skip + progressive |
-| `pca64_int8` / `pca128_int8` | PCA cascade reference (128-byte int8 codes, the current best exact arm) |
+| `pca64_int8` / `pca128_int8` | PCA cascade reference: int8 codes of the first 64/128 PCA coordinates (the current index stores all 128 dims; see "Memory accounting") |
 
 Work unit = one 128-dim distance (a linear scan = 100%); one PQ bound term costs `(B+2)/128`
 where B = subspaces actually read.
@@ -31,8 +33,8 @@ where B = subspaces actually read.
 |---|---:|---:|---:|
 | `pq32_m0` (flat) | 31.80 | 44.11 | 76.11 |
 | `pq32_cluster` | 25.58 | 41.97 | 76.29 |
-| `pq32_prog` | 21.96 | 37.67 | ~76 (pending) |
-| `pq32_both` | **19.34** | **36.96** | ~76 (pending) |
+| `pq32_prog` | 21.96 | 37.67 | 73.02 |
+| `pq32_both` | **19.34** | **36.96** | 73.05 |
 | `pca64_int8` | 24.80 | 41.21 | 70.86 |
 | `pca128_int8` | 24.47 | 40.50 | 67.34 |
 
@@ -42,21 +44,52 @@ where B = subspaces actually read.
 |---|---:|---:|---:|
 | `pq32_m0` (flat, AVX-512) | 74.15 | 86.24 | 168.91 |
 | `pq32_cluster` | 158.34 | 230.82 | 366.50 |
-| `pq32_prog` | 381.98 | 455.38 | ~ (pending) |
-| `pq32_both` | 327.76 | 454.25 | ~ (pending) |
+| `pq32_prog` | 381.98 | 455.38 | 557.61 |
+| `pq32_both` | 327.76 | 454.25 | 599.70 |
 | `pca128_int8` | 28.57 | 52.64 | 124.63 |
-
-*Note: the two K=1000 progressive/both cells are expected to plateau at ≈ flat (76%) — the stop
-radius is too loose to prune anything — but are left pending because the cluster login now requires
-MFA and the SSH session dropped before those two cells were read. See "Status" below.*
 
 ## Exactness
 
-All arms return the exact top-K (recall 1.0 per query, max score error vs GPU fp32 ground truth
-within float tolerance). The certificate passes never miss a vector whose true distance beats a
-radius: the cluster-skip bound `‖q−c‖ − r_c ≤ ‖q−v‖` and the progressive bound
+All arms return the exact top-K (recall 1.00000 on every query, max score error vs GPU fp32 ground
+truth ≤ 2.4e-7). The certificate passes never miss a vector whose true distance beats a radius:
+the cluster-skip bound `‖q−c‖ − r_c ≤ ‖q−v‖` and the progressive bound
 `max(0, sqrt(partial) − e_v) ≤ ‖q−v‖` are both valid lower bounds, and every survivor is
-exact-checked against the full reverse-triangle bound `| ‖q−v̂‖ − e_v |`.
+exact-checked against the full reverse-triangle bound `| ‖q−v̂‖ − e_v |`. These are proofs and
+matched results; this run's TSV does not include a per-vector violation counter.
+
+## Memory accounting (was the 32-byte comparison fair?)
+
+The "32 bytes" used in the comparison is the code payload read by the bound pass, **not** the
+total memory footprint. Per vector, excluding the shared HNSW index and the cluster tables
+discussed below:
+
+| per-vector storage | PQ32 | PCA32-int8 | PCA64-int8 | PCA128-int8 |
+|---|---:|---:|---:|---:|
+| codes stored | 32 B (+4 B `e_v`) | 128 B | 128 B | 128 B |
+| bound metadata stored | — (`e_v`) | 64 B (8 levels × beyond+error) | 64 B | 64 B |
+| ring/lane metadata | — | 12 B | 12 B | 12 B |
+| **total stored** | **36 B** | **204 B** | **204 B** | **204 B** |
+| code prefix read by the bound pass | 32 B | 32 B | 64 B | 128 B |
+
+- **PQ's 256 codewords per subspace are not the issue.** The PQ32 codebook is
+  `32 × 256 × 4 × 4 B = 128 KiB`, about 0.01% of the 1.47 GB PQ32 code+error array at 40.9M
+  vectors. PCA's basis is a comparable 128 KiB. Fixed tables cannot explain the gap.
+- **The real gap is PCA's full-depth index and metadata.** The current `Int8CertificateIndex`
+  stores all 8 levels (128 dims of int8 codes, 8 beyond + 8 error floats, ring/lane metadata)
+  even when the method reads only a 32- or 64-dim prefix. So PCA32 is ~204 B/vector, about 5.7×
+  PQ32's 36 B/vector. PCA32 vs PQ32 is an *equal code-prefix* comparison, not an equal-memory
+  one; PCA64/PCA128 vs PQ32 are not equal-memory either.
+- **The cluster arms are not memory-neutral.** `pq32_cluster`/`pq32_both` reuse the PCA int8
+  index for cluster layout and mapping, so they currently pay PQ32 + the full PCA index. A
+  standalone PQ cluster implementation would need only the 262,144 × 128 fp32 centroids
+  (~128 MiB) plus radii/offsets, still ~9% over flat PQ32's 36 B/vector. The flat baseline does
+  not pay that, so the cluster-skip work gain has a memory price that should be reported.
+- **The 4-bit arm was not a packed 32-byte test.** `build_int8_certificate_index(..., 4)` only
+  clips the quantized values to [-7, 7]; it still stores one `int8_t` per coordinate. The
+  `pca64_int4` run therefore read 64 B of code (not 32 B) and stored 204 B/vector. Its poor
+  result says coarser 4-bit values at a 64-dim prefix did not help; it does not establish that a
+  packed 4-bit (32 B) code fails. A genuine equal-memory 4-bit test still needs packed codes and a
+  matching decode path.
 
 ## Key findings
 
@@ -68,10 +101,10 @@ exact-checked against the full reverse-triangle bound `| ‖q−v̂‖ − e_v |
    alone 21.96% beats cluster-skip alone 25.58%; adding cluster-skip on top of progressive saves a
    further 2.6pp (19.34%).
 
-3. **The benefit is a function of the stop radius, and vanishes at large K.** At K=1000 the TA radius
-   is loose, so almost nothing can be pruned: cluster-skip already gives no gain (76.29% ≈ flat
-   76.11%), and progressive is expected to plateau the same way. Structural pruning only pays when
-   the radius is tight.
+3. **The benefit is a function of the stop radius and largely vanishes at large K.** At K=1000 the
+   TA radius is loose: cluster-skip alone gives no gain (76.29% ≈ flat 76.11%) and progressive plus
+   cluster-skip only reaches 73.02%/73.05% (vs 76.11%). Structural pruning pays most when the
+   radius is tight.
 
 4. **Work ≠ latency for the current prototype.** The flat `pq32_m0` pass is AVX-512 batched (32
    queries at once); the cluster/prog/both arms are a scalar, per-query reference used to measure
@@ -81,12 +114,16 @@ exact-checked against the full reverse-triangle bound `| ‖q−v̂‖ − e_v |
 5. **PCA still wins at large K, and that is a bound-tightness property, not a structural one.**
    At K=1000 PCA128 (67.34%) beats PQ32 (76.11%) because PCA's prefix + beyond-residual bound stays
    tight at large radii, whereas PQ's reconstruction-error bound is loose; the structural levers
-   cannot recover that for PQ.
+   cannot recover that for PQ. Note the memory asymmetry: that PCA128 arm stores ~204 B/vector vs
+   PQ32's 36 B/vector.
 
 ## Caveats / next steps
 
 - Reimplement the cluster-skip + progressive pass with AVX-512 batching (process 16 lanes ×
   4 query groups like the int8 cascade, lazy per-block decode) to turn the work win into a latency win.
+- Make the byte-budget comparison truly equal-memory: store only the PCA prefix levels a method
+  uses, pack the 4-bit codes, and count bound metadata, centroid tables and lane metadata. The
+  current 32-byte label is equal code-prefix bytes, not equal allocated bytes.
 - A tighter PQ progressive bound (per-subspace reconstruction error, not just the final `e_v`) could
   restore large-K pruning.
 - IVF-residual is a third structural lever already identified earlier (top-10 30.4%→9.3%).
@@ -95,7 +132,7 @@ exact-checked against the full reverse-triangle bound `| ‖q−v̂‖ − e_v |
 ## Status
 
 - Code (`chamfer_bench_pqopt.cpp` + `run_pq_sweep_*.sbatch` + `summarize_pqopt_results.py`) is on
-  branch `feature/pca-to-pq-optimization`.
-- 10 of 12 method×K cells measured (all K=10/K=100, plus K=1000 flat+cluster). The last two
-  (K=1000 progressive/both) are still in the Slurm output but the cluster login node now requires
-  MFA, so they need a fresh authenticated SSH session to read.
+  branch `feature/pca-to-pq-optimization` and pushed to `origin`.
+- All 12 method×K cells are measured (Slurm job `3153831`, `pq_sweep300_3153831.tsv`; 3,600 rows).
+  The K=1000 progressive/both cells were recovered from the job output on 2026-12-19 and are now
+  in the tables above.
