@@ -133,6 +133,56 @@ def print_measured():
     print()
 
 
+def draw_toy(ax):
+    xs = list(range(1, SUBSPACES + 1))
+    colors = {"A": "#1f77b4", "B": "#7f7f7f", "C": "#2ca02c", "D": "#ff7f0e"}
+    for name, distances, error in CANDIDATES:
+        bounds = partial_bounds(distances, error)
+        stop = next((i for i, v in enumerate(bounds, start=1) if v >= RADIUS), None)
+        upto = stop if stop else SUBSPACES
+        ax.plot(xs[:upto], bounds[:upto], marker="o", linewidth=2.2, color=colors[name])
+        if stop:
+            ax.scatter([stop], [bounds[stop - 1]], s=130, color=colors[name], edgecolor="black", zorder=5)
+            label = f"{name}: stop at {stop}"
+        else:
+            ax.scatter([xs[-1]], [bounds[-1]], s=130, marker="s", color=colors[name], edgecolor="black", zorder=5)
+            label = f"{name}: survives all 4"
+        ax.text(xs[upto - 1] + 0.08, bounds[upto - 1], label, fontsize=10,
+                color=colors[name], va="center")
+    ax.axhline(RADIUS, color="crimson", linestyle="--", linewidth=2)
+    ax.set_xticks(xs)
+    ax.set_xticklabels([str(x) for x in xs])
+    ax.set_xlabel("subspaces read (toy: 4 total; production: 32)", fontsize=10)
+    ax.set_ylabel("certified lower bound", fontsize=10)
+    ax.set_title("Read in variance order; stop when the bound crosses t = 1.0", fontsize=11)
+    ax.set_xlim(0.7, 5.3)
+    ax.set_ylim(0, 1.35)
+    ax.grid(alpha=0.25)
+
+
+def draw_measured(ax):
+    ks = [10, 100, 1000]
+    flat = [MEASURED[k][0] for k in ks]
+    progressive = [MEASURED[k][1] for k in ks]
+    positions = range(len(ks))
+    width = 0.35
+    bars_flat = ax.bar([p - width / 2 for p in positions], flat, width, label="flat PQ32", color="#9e9e9e")
+    bars_prog = ax.bar([p + width / 2 for p in positions], progressive, width, label="progressive", color="#1f9d8a")
+    ax.set_xticks(list(positions))
+    ax.set_xticklabels([f"K = {k}" for k in ks])
+    ax.set_ylabel("work (% of linear scan)", fontsize=10)
+    ax.set_title("LoTTE, 40.9M vectors, 300 queries", fontsize=11)
+    ax.set_ylim(0, 90)
+    ax.grid(axis="y", alpha=0.25)
+    ax.legend(fontsize=9)
+    for bar in bars_flat:
+        ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}%",
+                ha="center", fontsize=9)
+    for bar in bars_prog:
+        ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}%",
+                ha="center", fontsize=9)
+
+
 def make_figure(path):
     import matplotlib
 
@@ -141,59 +191,33 @@ def make_figure(path):
 
     fig, (left, right) = plt.subplots(1, 2, figsize=(12, 4.6))
     fig.patch.set_facecolor("white")
-
-    # Left: toy lower bounds.
-    xs = list(range(1, SUBSPACES + 1))
-    colors = {"A": "#1f77b4", "B": "#7f7f7f", "C": "#2ca02c", "D": "#ff7f0e"}
-    for name, distances, error in CANDIDATES:
-        bounds = partial_bounds(distances, error)
-        stop = next((i for i, v in enumerate(bounds, start=1) if v >= RADIUS), None)
-        upto = stop if stop else SUBSPACES
-        left.plot(xs[:upto], bounds[:upto], marker="o", linewidth=2, color=colors[name])
-        if stop:
-            left.scatter([stop], [bounds[stop - 1]], s=120, color=colors[name], edgecolor="black", zorder=5)
-            label = f"{name}: stop at {stop}"
-        else:
-            left.scatter([xs[-1]], [bounds[-1]], s=120, marker="s", color=colors[name], edgecolor="black", zorder=5)
-            label = f"{name}: survives all 4"
-        left.text(xs[upto - 1] + 0.08, bounds[upto - 1], label, fontsize=8,
-                  color=colors[name], va="center")
-    left.axhline(RADIUS, color="crimson", linestyle="--", linewidth=2)
-    left.set_xticks(xs)
-    left.set_xticklabels([str(x) for x in xs])
-    left.set_xlabel("subspaces read (toy: 4 total; production: 32)")
-    left.set_ylabel("certified lower bound on distance")
-    left.set_title("Read in variance order; stop when the bound crosses t = 1.0")
-    left.set_xlim(0.7, 5.3)
-    left.set_ylim(0, 1.35)
-    left.grid(alpha=0.25)
-
-    # Right: measured LoTTE work.
-    ks = [10, 100, 1000]
-    flat = [MEASURED[k][0] for k in ks]
-    progressive = [MEASURED[k][1] for k in ks]
-    positions = range(len(ks))
-    width = 0.35
-    bars_flat = right.bar([p - width / 2 for p in positions], flat, width, label="flat PQ32", color="#9e9e9e")
-    bars_prog = right.bar([p + width / 2 for p in positions], progressive, width, label="progressive", color="#1f9d8a")
-    right.set_xticks(list(positions))
-    right.set_xticklabels([f"K = {k}" for k in ks])
-    right.set_ylabel("work (% of linear scan, lower is better)")
-    right.set_title("Measured on LoTTE (40.9M vectors, 300 queries)")
-    right.set_ylim(0, 90)
-    right.grid(axis="y", alpha=0.25)
-    right.legend(fontsize=8)
-    for bar in bars_flat:
-        right.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}%",
-                   ha="center", fontsize=8)
-    for bar in bars_prog:
-        right.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2, f"{bar.get_height():.1f}%",
-                   ha="center", fontsize=8)
-
+    draw_toy(left)
+    draw_measured(right)
     fig.suptitle("Progressive pruning: read the code only until the bound proves it is unnecessary", fontsize=11)
     fig.tight_layout()
     fig.savefig(path, dpi=180)
     plt.close(fig)
+
+
+def make_panels():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    figures = [("toy_panel.png", draw_toy, (7.2, 5.0)),
+               ("measured_panel.png", draw_measured, (7.2, 5.0))]
+    paths = []
+    for filename, draw, size in figures:
+        fig, ax = plt.subplots(figsize=size)
+        fig.patch.set_facecolor("white")
+        draw(ax)
+        fig.tight_layout()
+        path = Path(__file__).with_name(filename)
+        fig.savefig(path, dpi=200)
+        plt.close(fig)
+        paths.append(path)
+    return paths
 
 
 def main():
@@ -203,6 +227,8 @@ def main():
         path = Path(__file__).with_name("progressive_prune_demo.png")
         make_figure(path)
         print(f"Saved figure: {path}")
+        for panel in make_panels():
+            print(f"Saved panel: {panel}")
     except Exception as exc:  # pragma: no cover - optional dependency
         print(f"(figure not written: {exc})")
 
