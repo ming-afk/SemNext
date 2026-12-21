@@ -81,9 +81,12 @@ discussed below:
   one; PCA64/PCA128 vs PQ32 are not equal-memory either.
 - **The cluster arms are not memory-neutral.** `pq32_cluster`/`pq32_both` reuse the PCA int8
   index for cluster layout and mapping, so they currently pay PQ32 + the full PCA index. A
-  standalone PQ cluster implementation would need only the 262,144 × 128 fp32 centroids
-  (~128 MiB) plus radii/offsets, still ~9% over flat PQ32's 36 B/vector. The flat baseline does
-  not pay that, so the cluster-skip work gain has a memory price that should be reported.
+  standalone PQ cluster implementation would need the 262,144 × 128 fp32 centroids (~128 MiB)
+  and radii/offsets (~3 MiB): ~9% over flat PQ32's 1.47 GB code+error array. Reordered PQ codes
+  also need a per-vector slot→row map (~4 B/vector, ~164 MB, ~11%), making the realistic
+  cluster-skip overhead ~20%. Progressive early-exit needs no extra per-vector memory. The flat
+  baseline does not pay the cluster overhead, so the cluster-skip work gain has a memory price
+  that should be reported.
 - **The 4-bit arm was not a packed 32-byte test.** `build_int8_certificate_index(..., 4)` only
   clips the quantized values to [-7, 7]; it still stores one `int8_t` per coordinate. The
   `pca64_int4` run therefore read 64 B of code (not 32 B) and stored 204 B/vector. Its poor
