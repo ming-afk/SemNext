@@ -4,6 +4,9 @@
 Full-scale jobs are queued on Fir (Slurm `12262865`/`12262866`, then `12263059`, with
 progressive jobs `12263060`/`12263161`). At the time of writing they are pending behind a long
 GPU queue (~4k pending jobs; account fairshare ~0.19), so the full ETA is unknown.
+A duplicate full CPU run is now running on Trillium (the same harness, restricted to `pq32` and
+`res16_32`, groups of 8, 2^16 centres): HNSW build `3176557`, IVF build `3176565`, TA state
+`3176561`, baseline run `3176566`, progressive run `3176567`.
 All numbers below are from the same `multi-vector-search` measurement harness that produced
 `30.4% → 9.3%`.
 
