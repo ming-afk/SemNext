@@ -1,6 +1,9 @@
 # Progressive early-exit on IVF-residual + tiny-groups — first measurement
 
 **Status:** preliminary, 5,000-document subset; the full 417-query/40.9M-vector run is still pending.
+Full-scale jobs are queued on Fir (Slurm `12262865`/`12262866`, then `12263059`, with
+progressive jobs `12263060`/`12263161`). At the time of writing they are pending behind a long
+GPU queue (~4k pending jobs; account fairshare ~0.19), so the full ETA is unknown.
 All numbers below are from the same `multi-vector-search` measurement harness that produced
 `30.4% → 9.3%`.
 
