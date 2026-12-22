@@ -1,65 +1,76 @@
-# Progressive early-exit on IVF-residual + tiny-groups — first measurement
+# Progressive early-exit on IVF-residual + tiny-groups — full LoTTE measurement
 
-**Status:** preliminary, 5,000-document subset; the full 417-query/40.9M-vector run is still pending.
-Full-scale jobs are queued on Fir (Slurm `12262865`/`12262866`, then `12263059`, with
-progressive jobs `12263060`/`12263161`). At the time of writing they are pending behind a long
-GPU queue (~4k pending jobs; account fairshare ~0.19), so the full ETA is unknown.
-A duplicate full CPU run is now running on Trillium (the same harness, restricted to `pq32` and
-`res16_32`, groups of 8, 2^16 centres): HNSW build `3176557`, IVF build `3176565`, TA state
-`3176561`, baseline run `3176566`, progressive run `3176567`.
-All numbers below are from the same `multi-vector-search` measurement harness that produced
-`30.4% → 9.3%`.
+**Status:** complete. Full LoTTE lifestyle/dev run: 417 queries, 268,893 documents, 40,925,212
+vectors. All numbers below use the `multi-vector-search` measurement harness that produced
+`30.4% → 9.3%`, run on Trillium.
 
 ## Setup
 
-- LoTTE lifestyle/dev subset: **5,000 documents, 890,413 vectors, 10 queries** (first documents/queries).
-- FAISS HNSW M=32, efConstruction=200, `f=1m1024`; TA radius from `ta_state.py`.
-- IVF residual PQ 32 B, **2^10 coarse centers** (the subset analogue of 2^16 at full scale),
-  groups of 8, radius `small` (= beta x s10 / mean(beta)).
-- Baseline run: `ivf_check.py run`; best row **res10_32 / small / g8**. Recall 1.0, missed 0,
-  vector/group bound violations 0/0.
-- Progressive code-read count is measured with `prog_check.py`; the read mask is checked to match
-  the baseline's `read_frac` exactly. The survivor/exact-check set is unchanged.
+- FAISS HNSW M=32, efConstruction=200, `f=1m1024`; TA state from `ta_state.py`.
+- IVF residual PQ 32 B, **2^16 coarse centres**, groups of 8, radius `small`
+  (= beta x s10 / mean(beta)); baseline `ivf_check.py run`.
+- Progressive code-read count from `prog_check.py`. The read masks match the baseline's
+  `read_frac` (max per-query difference 2.7e-7). The survivor/exact-check set is unchanged.
+- Exactness: baseline recall 1.0 on every query, missed 0, vector/group bound violations 0/0.
 
-## Results (median over 10 queries; mean in parentheses)
+## Full results (all 417 queries)
 
-| configuration | baseline total | + progressive | relative total saving | baseline code component | + progressive code component | relative code saving |
+| quantity | baseline | + progressive | change |
+|---|---:|---:|---:|
+| total work, % of linear scan | 9.323% median (10.318% mean) | **8.056% (8.957%)** | **-13.8% median (-13.7% mean)** |
+| code-read component | 4.432% median (5.282% mean) | **3.102% (3.921%)** | **-29.7% median (-28.8% mean)** |
+| read fraction (vector,query pairs) | 15.76% median (18.78% mean) | — | — |
+| exact NDC / real distances | 2.00% median | 2.00% | unchanged |
+
+The baseline median 9.323% matches the published `9.3%` figure and the code component
+(5.28% mean vs 5.24%) matches its reported breakdown, so the setup is aligned.
+
+**Ideal result:** if the residual partial bound were free, progressive early-exit would cut
+total work by **~1.27 points** (9.323% -> 8.056%) and code-read work by ~29.7% (median), with
+exactness unchanged.
+
+## Why this is not free in the residual kernel
+
+For residual codes `v_hat = c + r_hat`, the b-subspace partial bound needs
+`||q_s - c_s - r_hat_s||^2` for every read subspace. Unlike plain PQ, the term
+`2<c_s, r_hat_s>` depends on both the center and the code.
+
+- **Per-center cross-term LUT:** would cost **20.46% of a linear scan** (median; mean 20.22%),
+  because 49.9% of the 2^16 centers are active per query. That is far larger than the 1.27-point
+  ideal total saving.
+- **Per-vector per-subspace `T_s`:** 32 x 2 B = **64 B/vector** (about 2.6 GB at 40.9M vectors)
+  on top of the 36 B/vector residual code; reading it per subspace also exceeds the byte saving.
+- **On-the-fly 4-D cross term:** worse than either.
+
+So the ideal ~1.3-point saving cannot be realized by the straightforward residual
+implementation. Progressive remains attractive on the plain-PQ branch, which needs only a
+query-only table; on the earlier 5K-document subset, plain-PQ+g8+progressive cut the code
+component by ~8.6% median (total ~3.1%), but the full plain-PQ+groups baseline is 10.5% total
+and 3.7% NDC versus 9.3% total and 2.0% NDC for IVF-residual+groups.
+
+## 5K-document subset check
+
+The preliminary 5,000-document/890,413-vector/10-query subset (2^10 centres) gave a smaller
+relative saving, because its TA radii were looser (mean radius 0.979 vs 0.807 on full LoTTE):
+
+| config | baseline total | + progressive | total saving | baseline code | + progressive code | code saving |
 |---|---:|---:|---:|---:|---:|---:|
-| IVF residual 32 B, g8, small | 34.47% (36.34%) | **31.12% (33.87%)** | **7.2% (7.9%)** | 17.11% (15.18%) | 14.43% (12.71%) | 14.6% (18.1%) |
-| plain PQ32, g8, small | 43.67% (44.35%) | 42.34% (42.97%) | 3.1% (4.1%) | 16.16% (14.34%) | 14.77% (12.96%) | 8.6% (11.5%) |
-| IVF residual 32 B, g8, beta | 34.77% (36.68%) | 31.42% (34.21%) | 7.1% (7.8%) | 17.16% (15.32%) | 14.46% (12.85%) | 14.6% (17.8%) |
+| residual 32 B, g8, small | 34.47% | 31.12% | 7.2% median / 7.9% mean | 17.11% | 14.43% | 14.6% / 18.1% |
+| plain PQ32, g8, small | 43.67% | 42.34% | 3.1% / 4.1% | 16.16% | 14.77% | 8.6% / 11.5% |
 
-Plain PQ32 has no per-center metadata cost; the residual variants do. The absolute levels are
-not comparable to the full-data 9.3% result: the 5,000-document subset has only 2^10 coarse
-centers and looser TA radii (median mean radius 0.979 vs 0.807 on full LoTTE). When the budget is
-available, use 2^11 centres for a closer analogue, and 2^16 for the real configuration.
+The full run is the authoritative result; the subset underpredicted the ideal full saving.
 
-## Why the residual combination is not free
+## Bottom line
 
-For a residual code `v_hat = c + r_hat`, the $b$-subspace bound used above needs
-`||q_s - c_s - r_hat_s||^2` for the read subspaces. The plain PQ bound only needs a query-only
-table. The extra `2<c_s, r_hat_s>` term depends on both the center and the code.
+1. **Ideal progressive early-exit does reduce the full configuration's code-read work:** -29.7%
+   median in the code component and -13.8% median in total work, with exactness intact.
+2. **Residual metadata is the blocker:** the per-center term needed for the residual partial
+   bound costs ~20% of a linear scan, far above the ~1.3-point ideal saving. Straightforward
+   implementations are net losses.
+3. **NDC does not move:** progressive changes only compressed-code reads; the exact-distance count
+   is unchanged. If the paper's primary metric is NDC, this optimization should not be sold as an
+   NDC improvement.
+4. Progress is therefore: use progressive on the plain-PQ arm, or find a cheaper residual
+   partial bound (e.g. a tighter/grouped center-term table) before combining it with IVF residuals.
 
-- A per-center `2<c_s, r_hat_s>` LUT would cost **26.8% of a linear scan** on this subset
-  (median; 90.9% of the 2^10 centers are active), versus a **2.68-point** code saving. At full
-  scale the same estimate is worse (~37% of a linear scan with 2^16 centers).
-- Storing per-vector per-subspace `T_s` instead would add 32 x 2 B = **64 B/vector**
-  (about 2.6 GB at 40.9M vectors) on top of the 36 B/vector residual code; reading it per
-  subspace also exceeds the byte saving.
-- Computing the 4-D cross term on the fly per code read is worse still.
-
-## Interpretation
-
-1. **Ideal benefit is small but real.** If the subset's relative code saving transfers to the
-   full run, the safe estimate is about **0.8-0.9 points of total work** (code component 5.24%
-   x ~15-18%), i.e. roughly 9.3% → ~8.5% (median) / 10.4% → ~9.5% (mean).
-2. **The straightforward implementation costs more than it saves.** Unless an efficient way to
-   obtain the residual per-subspace center terms is found, progressive early-exit should not be
-   stacked on the IVF-residual arm.
-3. **Progressive is still attractive on the plain-PQ arm** (no center metadata), but the
-   plain-PQ+groups baseline is 10.5% total / 3.7% NDC versus 9.3% / 2.0% for IVF-residual+groups;
-   progressive's ~3% relative saving on that branch does not close the gap.
-4. **Exactness is unaffected.** The baseline run has recall 1.0, missed 0, and 0 bound
-   violations; progressive only shortens code reads on a proven partial lower bound.
-
-Raw measurement outputs: `/scratch/liming76/pqopt/ivfprog/results_prog/` on Trillium.
+Raw outputs: `/scratch/liming76/pqopt/ivf_full_cpu/` (results, progressive parts, logs).
