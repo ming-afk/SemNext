@@ -32,21 +32,47 @@ Using the baseline group assignments/sizes:
 - Splitting every group into a cap of 8 would produce ~7.75M groups (1.51x group count);
   cap 16 would produce ~5.72M (1.11x). This is the motivation for the next group arms.
 
-## Arm 2 — group k-means iterations (running)
+## Arm 2 — group k-means iterations (no meaningful benefit)
 
 Change: rebuild the same 2^16-centre groups with **32 k-means iterations** instead of 8,
-same group target (8), same group code bytes (32 B). Build running on Trillium; result pending.
+same group target (8), same group code bytes (32 B).
+
+Result (full 417 queries): group sizes were essentially unchanged (`mean 7.956`, median 6,
+max 81), theta median 0.496 / p90 0.670, and total work moved from 9.3227% to **9.3170%**
+median (mean 10.318% -> 10.313%). Code component 4.4319% -> 4.4267%; group-bound component
+unchanged; read fraction 15.758% -> 15.739%. Exactness unchanged. This is a **0.06% relative**
+change, i.e. noise-level; more k-means iterations do not fix the unbalanced groups.
+
+## Arm 3 — split oversized groups (cap 16): slight win
+
+Change: split only groups with more than 16 vectors into subgroups targeting 16; keep all
+other groups and the same 32 B group codebook. Result: 5,722,985 groups (baseline
+5,144,240), mean 7.15, max 52, theta median 0.4898 vs 0.4959 baseline.
+
+| quantity (median, full 417 queries) | baseline | arm 3 |
+|---|---:|---:|
+| total work | 9.3227% | **9.1796%** |
+| code component | 4.4319% | **4.0260%** |
+| group-bound component | 2.4385% | 2.7093% |
+| read fraction | 15.758% | 14.315% |
+| recall / missed / violations | 1.0 / 0 / 0/0 | 1.0 / 0 / 0/0 |
+
+Mean total work fell 10.318% -> 10.159%. The code saving (~0.41 points) was partly offset
+by the 11% larger group count (~0.27 points); net saving **0.143 points median** (1.5%
+relative). Exactness intact. This is a positive but small arm; the group-count penalty
+means the optimum is likely near this cap.
 
 ## Planned arms (one at a time, not mixed)
 
 1. group-bound representation: 16 B group codes (done, rejected)
-2. group construction quality: more group k-means iterations (running)
-3. adaptive group size / cap / balanced construction
+2. group construction quality: more group k-means iterations (done, negligible)
+3. adaptive group size / cap / balanced construction (cap-16 done, +0.14 points; balanced still open)
 4. per-document exact-check aggregation / early exit
 5. code byte and metadata compression (packed 4-bit, 1 B error/T, etc.)
 6. quantizer quality (OPQ / two-level RQ / 4-bit) — mainly check/NDC and progressive
 7. residual progressive center-term workaround
 8. TA scoring early-stop / document-level certificate
 
-Raw arm outputs: `/scratch/liming76/pqopt/ivf_group16/` (arm 1) and
-`/scratch/liming76/pqopt/ivf_giters32/` (arm 2, pending).
+Raw arm outputs: `/scratch/liming76/pqopt/ivf_group16/` (arm 1),
+`/scratch/liming76/pqopt/ivf_giters32/` (arm 2), and
+`/scratch/liming76/pqopt/ivf_cap16/` (arm 3).
