@@ -1,0 +1,56 @@
+{
+  "objective": "unsquared L2 Chamfer: mean_j min_{v in D} ||q_j - v||, smaller is better",
+  "source_run": "LoTTE lifestyle dev, 417 queries, Trillium CPU, single transaction per query (1 thread)",
+  "lemur_l2_measured_glass_hnsw": {
+    "k_prime": 1000,
+    "ef": 256,
+    "glass_hnsw": {
+      "metric": "IP",
+      "R": 64,
+      "L": 800,
+      "quant": "SQ8U"
+    },
+    "recall_at_10": 0.8887290167865708,
+    "recall_at_100": 0.7839328537170264,
+    "pipeline_ms_per_query": {
+      "feature_mlp": 0.2448558807373047,
+      "glass_search": 3.0454525844656306,
+      "l2_rerank_k1000": 14.80612956000471,
+      "total": 18.096438025207643
+    },
+    "qps": 55.26,
+    "plot_rounding": {
+      "recall_at_10": 0.8887,
+      "recall_at_100": 0.7839,
+      "qps": 55.0
+    },
+    "provenance": "Recall = Glass HNSW ef=256 candidate recall vs L2 ground truth (lemur_l2/expected/glass_candidates.npz.json + eval_glass_l2_recall.py); search time from eval_glass_single.py (1 thread); rerank time from eval_rerank_l2.py k'=1000 (6.174556 s / 417 = 14.806 ms)."
+  },
+  "lemur_l2_exact_mips_rerank_only_upper_bound": {
+    "note": "Exact-MIPS candidate selection (upper bound; Glass ANN can only be worse at the same k') and rerank time only: ignores feature extraction and candidate search, so it favors LEMUR. k'=50000 rerank time is a linear extrapolation of measured k'=100/1000/5000 times; candidate recall at k'=50000 was measured.",
+    "points": [
+      {
+        "k_prime": 1000,
+        "recall_at_10": 0.9439,
+        "recall_at_100": 0.8373,
+        "rerank_ms": 14.8,
+        "qps": 67.6
+      },
+      {
+        "k_prime": 5000,
+        "recall_at_10": 0.9823,
+        "recall_at_100": 0.9392,
+        "rerank_ms": 73.8,
+        "qps": 13.6
+      },
+      {
+        "k_prime": 50000,
+        "recall_at_10": 0.99856,
+        "recall_at_100": 0.99573,
+        "rerank_ms": 739.0,
+        "qps": 1.35
+      }
+    ],
+    "provenance": "lemur_l2/expected/retrieval_metric_results.json (exact IP candidates), lemur_l2/expected/rerank_l2_results.json (L2 rerank), lemur_l2/expected/logs/lemur_l2_mipsbig-1616642.out (50k candidate recall)."
+  }
+}

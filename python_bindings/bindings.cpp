@@ -111,7 +111,6 @@ inline void get_input_array_shapes(const py::buffer_info& buffer, size_t* rows, 
     }
 }
 
-
 inline std::vector<size_t> get_input_ids_and_check_shapes(const py::object& ids_, size_t feature_rows) {
     std::vector<size_t> ids;
     if (!ids_.is_none()) {
@@ -206,6 +205,243 @@ class Index {
         seed = random_seed;
     }
 
+    // ************** sem next **************
+    py::object knnQueryWithState_return_numpy(
+        py::object input,
+        size_t k = 1,
+        int num_threads = -1,
+        const std::function<bool(hnswlib::labeltype)>& filter = nullptr) {
+
+        py::array_t<
+            dist_t,
+            py::array::c_style | py::array::forcecast
+        > items(input);
+
+        auto buffer = items.request();
+
+        size_t rows, features;
+        get_input_array_shapes(buffer, &rows, &features);
+
+        if (features != dim) {
+            throw std::runtime_error("Wrong dimensionality of the vectors");
+        }
+
+        if (num_threads <= 0)
+            num_threads = num_threads_default;
+
+        if (rows <= num_threads * 4)
+            num_threads = 1;
+
+        auto* data_numpy_l =
+            new hnswlib::labeltype[rows * k];
+
+        auto* data_numpy_d =
+            new dist_t[rows * k];
+
+        // State can have different sizes for different queries.
+        std::vector<std::vector<hnswlib::labeltype>>
+            state_labels(rows);
+
+        std::vector<std::vector<dist_t>>
+            state_distances(rows);
+
+        // Full distance-computation trace for each query, in NDC order.
+        std::vector<std::vector<hnswlib::labeltype>>
+            trace_labels(rows);
+
+        std::vector<std::vector<dist_t>>
+            trace_distances(rows);
+
+        CustomFilterFunctor idFilter(filter);
+        CustomFilterFunctor* p_idFilter =
+            filter ? &idFilter : nullptr;
+
+        {
+            py::gil_scoped_release release;
+
+            if (!normalize) {
+
+                ParallelFor(
+                    0,
+                    rows,
+                    num_threads,
+                    [&](size_t row, size_t threadId) {
+
+                        auto search_state =
+                            appr_alg->searchKnnWithMemory(
+                                (void*)items.data(row),
+                                k,
+                                p_idFilter);
+
+                        auto result =
+                            std::move(search_state.results);
+
+                        auto mem =
+                            std::move(search_state.mem);
+
+                        auto trace =
+                            std::move(search_state.trace);
+
+                        if (result.size() != k) {
+                            throw std::runtime_error(
+                                "Cannot return k results.");
+                        }
+
+                        // result is max-heap, so fill backwards
+                        // to return closest -> farthest.
+                        for (int i = (int)k - 1; i >= 0; --i) {
+                            auto item = result.top();
+                            result.pop();
+
+                            data_numpy_d[row * k + i] =
+                                item.first;
+
+                            data_numpy_l[row * k + i] =
+                                item.second;
+                        }
+
+                        // mem is min-heap:
+                        // pop order = next(), next(), ...
+                        state_labels[row].reserve(mem.size());
+                        state_distances[row].reserve(mem.size());
+
+                        while (!mem.empty()) {
+                            auto item = mem.top();
+                            mem.pop();
+
+                            state_distances[row].push_back(
+                                item.first);
+
+                            state_labels[row].push_back(
+                                item.second);
+                        }
+
+                        trace_labels[row].reserve(trace.size());
+                        trace_distances[row].reserve(trace.size());
+
+                        for (const auto& item : trace) {
+                            trace_labels[row].push_back(item.first);
+                            trace_distances[row].push_back(item.second);
+                        }
+                    });
+
+            } else {
+
+                // Same handling as stock hnswlib cosine mode.
+                std::vector<float> norm_array(
+                    num_threads * features);
+
+                ParallelFor(
+                    0,
+                    rows,
+                    num_threads,
+                    [&](size_t row, size_t threadId) {
+
+                        size_t start_idx =
+                            threadId * dim;
+
+                        normalize_vector(
+                            (float*)items.data(row),
+                            norm_array.data() + start_idx);
+
+                        auto search_state =
+                            appr_alg->searchKnnWithMemory(
+                                (void*)(norm_array.data()
+                                    + start_idx),
+                                k,
+                                p_idFilter);
+
+                        auto result =
+                            std::move(search_state.results);
+
+                        auto mem =
+                            std::move(search_state.mem);
+
+                        auto trace =
+                            std::move(search_state.trace);
+
+                        if (result.size() != k) {
+                            throw std::runtime_error(
+                                "Cannot return k results.");
+                        }
+
+                        for (int i = (int)k - 1; i >= 0; --i) {
+                            auto item = result.top();
+                            result.pop();
+
+                            data_numpy_d[row * k + i] =
+                                item.first;
+
+                            data_numpy_l[row * k + i] =
+                                item.second;
+                        }
+
+                        state_labels[row].reserve(mem.size());
+                        state_distances[row].reserve(mem.size());
+
+                        while (!mem.empty()) {
+                            auto item = mem.top();
+                            mem.pop();
+
+                            state_distances[row].push_back(
+                                item.first);
+
+                            state_labels[row].push_back(
+                                item.second);
+                        }
+
+                        trace_labels[row].reserve(trace.size());
+                        trace_distances[row].reserve(trace.size());
+
+                        for (const auto& item : trace) {
+                            trace_labels[row].push_back(item.first);
+                            trace_distances[row].push_back(item.second);
+                        }
+                    });
+            }
+        }
+
+        py::capsule free_labels(
+            data_numpy_l,
+            [](void* ptr) {
+                delete[] reinterpret_cast<
+                    hnswlib::labeltype*>(ptr);
+            });
+
+        py::capsule free_distances(
+            data_numpy_d,
+            [](void* ptr) {
+                delete[] reinterpret_cast<
+                    dist_t*>(ptr);
+            });
+
+        py::array_t<hnswlib::labeltype> labels(
+            {rows, k},
+            {
+                k * sizeof(hnswlib::labeltype),
+                sizeof(hnswlib::labeltype)
+            },
+            data_numpy_l,
+            free_labels);
+
+        py::array_t<dist_t> distances(
+            {rows, k},
+            {
+                k * sizeof(dist_t),
+                sizeof(dist_t)
+            },
+            data_numpy_d,
+            free_distances);
+
+        return py::make_tuple(
+                labels,
+                distances,
+                state_labels,
+                state_distances,
+                trace_labels,
+                trace_distances);
+        }
+    // ************ sem next ************
 
     void set_ef(size_t ef) {
       default_ef = ef;
@@ -973,6 +1209,13 @@ PYBIND11_PLUGIN(hnswlib) {
         .def("resize_index", &Index<float>::resizeIndex, py::arg("new_size"))
         .def("get_max_elements", &Index<float>::getMaxElements)
         .def("get_current_count", &Index<float>::getCurrentCount)
+        .def(
+            "knn_query_with_state",
+            &Index<float>::knnQueryWithState_return_numpy,
+            py::arg("data"),
+            py::arg("k") = 1,
+            py::arg("num_threads") = -1,
+            py::arg("filter") = py::none())
         .def_readonly("space", &Index<float>::space_name)
         .def_readonly("dim", &Index<float>::dim)
         .def_readwrite("num_threads", &Index<float>::num_threads_default)

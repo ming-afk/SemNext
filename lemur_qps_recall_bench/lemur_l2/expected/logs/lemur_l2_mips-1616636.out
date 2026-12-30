@@ -1,0 +1,64 @@
+W (268893, 2048) feats (417, 2048)
+scores (417, 268893) time 0.12042927742004395
+candidate recall@10 in top-10: 0.3885
+candidate recall@10 in top-100: 0.7789
+candidate recall@10 in top-200: 0.8525
+candidate recall@10 in top-500: 0.9101
+candidate recall@10 in top-1000: 0.9439
+candidate recall@10 in top-2000: 0.9638
+candidate recall@10 in top-5000: 0.9823
+candidate recall@10 in top-10000: 0.9918
+candidate recall@10 in top-20000: 0.9974
+candidate recall@10 in top-50000: 0.9986
+candidate recall@100 in top-100: 0.4508
+candidate recall@100 in top-100: 0.4508
+candidate recall@100 in top-200: 0.6050
+candidate recall@100 in top-500: 0.7603
+candidate recall@100 in top-1000: 0.8373
+candidate recall@100 in top-2000: 0.8899
+candidate recall@100 in top-5000: 0.9392
+candidate recall@100 in top-10000: 0.9662
+candidate recall@100 in top-20000: 0.9843
+candidate recall@100 in top-50000: 0.9957
+single-vector LEMUR recall@10: 0.3885
+single-vector LEMUR recall@100: 0.4508
+
+scontrol show job 1616636
+JobId=1616636 JobName=lemur_l2_mips
+   UserId=liming76(3165309) GroupId=liming76(3165309) MCS_label=N/A
+   Priority=1657715 Nice=0 Account=def-koudas QOS=bump
+   JobState=COMPLETING Reason=None Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:27 TimeLimit=00:20:00 TimeMin=N/A
+   SubmitTime=2026-12-22T05:52:00 EligibleTime=2026-12-22T05:52:00
+   AccrueTime=2026-12-22T05:52:00
+   StartTime=2026-12-22T05:52:41 EndTime=2026-12-22T05:53:08 Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-22T05:52:41 Scheduler=Backfill
+   Partition=compute AllocNode:Sid=trig-login01:26394
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=trig0050
+   BatchHost=trig0050
+   NumNodes=1 NumCPUs=16 NumTasks=1 CPUs/Task=16 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=16,mem=187.50G,node=1,billing=1,gres/gpu=1
+   AllocTRES=cpu=16,mem=187.50G,node=1,billing=1,gres/gpu=1
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=16 MinMemoryNode=187.50G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=OK Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null)
+   Command=/scratch/liming76/lemur_lotte/eval_mips_l2.sbatch
+   SubmitLine=SBATCH --comment /opt/slurm/bin/sbatch eval_mips_l2.sbatch eval_mips_l2.sbatch
+   WorkDir=/scratch/liming76/lemur_lotte
+   Comment=/opt/slurm/bin/sbatch eval_mips_l2.sbatch
+   StdErr=
+   StdIn=/dev/null
+   StdOut=/scratch/liming76/lemur_lotte/logs/lemur_l2_mips-1616636.out
+   TresPerNode=gres/gpu:1
+   TresPerTask=cpu=16
+
+sacct -j 1616636
+JobID           JobName    Account    Elapsed  MaxVMSize     MaxRSS  SystemCPU    UserCPU ExitCode 
+------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- -------- 
+1616636      lemur_l2_+ def-koudas   00:00:27                         00:00:00   00:00:00      0:0 
+1616636.bat+      batch def-koudas   00:00:27                         00:00:00   00:00:00      0:0 
+1616636.ext+     extern def-koudas   00:00:27                         00:00:00   00:00:00      0:0 
+

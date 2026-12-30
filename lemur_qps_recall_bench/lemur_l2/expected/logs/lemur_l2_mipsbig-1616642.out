@@ -1,0 +1,52 @@
+scores 0.07561826705932617
+topk 0.20241785049438477
+cand recall@10 top-50000 0.9985611510791367
+cand recall@100 top-50000 0.9957314148681056
+cand recall@10 top-100000 0.9992805755395684
+cand recall@100 top-100000 0.9987769784172662
+cand recall@10 top-150000 0.9997601918465228
+cand recall@100 top-150000 0.9996882494004796
+cand recall@10 top-200000 0.9997601918465228
+cand recall@100 top-200000 0.9999280575539569
+cand recall@10 top-250000 1.0
+cand recall@100 top-250000 1.0
+
+scontrol show job 1616642
+JobId=1616642 JobName=lemur_l2_mipsbig
+   UserId=liming76(3165309) GroupId=liming76(3165309) MCS_label=N/A
+   Priority=1657715 Nice=0 Account=def-koudas QOS=bump
+   JobState=COMPLETING Reason=None Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:02:17 TimeLimit=00:20:00 TimeMin=N/A
+   SubmitTime=2026-12-22T05:53:56 EligibleTime=2026-12-22T05:53:56
+   AccrueTime=2026-12-22T05:53:56
+   StartTime=2026-12-22T05:54:14 EndTime=2026-12-22T05:56:31 Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-22T05:54:14 Scheduler=Backfill
+   Partition=compute AllocNode:Sid=trig-login01:90298
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=trig0005
+   BatchHost=trig0005
+   NumNodes=1 NumCPUs=16 NumTasks=1 CPUs/Task=16 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=16,mem=187.50G,node=1,billing=1,gres/gpu=1
+   AllocTRES=cpu=16,mem=187.50G,node=1,billing=1,gres/gpu=1
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=16 MinMemoryNode=187.50G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=OK Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null)
+   Command=/scratch/liming76/lemur_lotte/mips_big.sbatch
+   SubmitLine=SBATCH --comment /opt/slurm/bin/sbatch mips_big.sbatch mips_big.sbatch
+   WorkDir=/scratch/liming76/lemur_lotte
+   Comment=/opt/slurm/bin/sbatch mips_big.sbatch
+   StdErr=
+   StdIn=/dev/null
+   StdOut=/scratch/liming76/lemur_lotte/logs/lemur_l2_mipsbig-1616642.out
+   TresPerNode=gres/gpu:1
+   TresPerTask=cpu=16
+
+sacct -j 1616642
+JobID           JobName    Account    Elapsed  MaxVMSize     MaxRSS  SystemCPU    UserCPU ExitCode 
+------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- -------- 
+1616642      lemur_l2_+ def-koudas   00:02:17                         00:00:00   00:00:00      0:0 
+1616642.bat+      batch def-koudas   00:02:17                         00:00:00   00:00:00      0:0 
+1616642.ext+     extern def-koudas   00:02:17                         00:00:00   00:00:00      0:0 
+

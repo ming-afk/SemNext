@@ -1,0 +1,13 @@
+{
+  "mips_candidates:ids:cand_recall@10_all": 0.9985611510791367,
+  "mips_candidates:ids:cand_recall@100_all": 0.9957314148681056,
+  "mips_candidates:ids:recall@10@k100": 0.7788968824940048,
+  "mips_candidates:ids:recall@100@k100": 0.4507673860911271,
+  "mips_candidates:ids:rerank_s@k100": 0.6043744087219238,
+  "mips_candidates:ids:recall@10@k1000": 0.943884892086331,
+  "mips_candidates:ids:recall@100@k1000": 0.8373141486810551,
+  "mips_candidates:ids:rerank_s@k1000": 6.174556016921997,
+  "mips_candidates:ids:recall@10@k5000": 0.9822541966426859,
+  "mips_candidates:ids:recall@100@k5000": 0.9391846522781775,
+  "mips_candidates:ids:rerank_s@k5000": 30.78392720222473
+}
