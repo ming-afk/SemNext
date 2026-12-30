@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "dataset": "LoTTE lifestyle dev (search queries)",
+    "checkpoint": "colbert-ir/colbertv2.0",
+    "doc_maxlen": 300,
+    "query_maxlen": 32,
+    "dimension": 128,
+    "passages": 268893,
+    "queries": 417,
+    "vectors": 40925212,
+    "mean_vectors_per_passage": 152.198874645305,
+    "chunks": 11,
+    "docs_per_chunk": 25000,
+    "normalized": true,
+    "dtype": "float16",
+    "seconds": 123.01811170578003
+  },
+  "epochs": 100,
+  "seed": 0,
+  "target": "L2 Chamfer (mean min unsquared L2)",
+  "training": "corpus-document embeddings (paper Appendix H.1)"
+}

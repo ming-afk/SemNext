@@ -1,0 +1,57 @@
+loading corpus tokens 40925212
+loaded chunk 1/11 3794077/40925212 in 4.3s
+loaded chunk 2/11 7895208/40925212 in 8.9s
+loaded chunk 3/11 12369883/40925212 in 14.2s
+loaded chunk 4/11 16439657/40925212 in 18.8s
+loaded chunk 5/11 20414944/40925212 in 23.5s
+loaded chunk 6/11 23765852/40925212 in 27.4s
+loaded chunk 7/11 27213878/40925212 in 31.6s
+loaded chunk 8/11 30823789/40925212 in 35.8s
+loaded chunk 9/11 34534804/40925212 in 40.1s
+loaded chunk 10/11 38283647/40925212 in 44.6s
+loaded chunk 11/11 40925212/40925212 in 47.9s
+building reranker
+reranker ready 48.22598481178284
+mips_candidates:ids k 100 time 0.6043744087219238 recall10 0.7788968824940048 recall100 0.4507673860911271
+mips_candidates:ids k 1000 time 6.174556016921997 recall10 0.943884892086331 recall100 0.8373141486810551
+mips_candidates:ids k 5000 time 30.78392720222473 recall10 0.9822541966426859 recall100 0.9391846522781775
+saved /scratch/liming76/lemur_lotte/rerank_l2_results.json
+
+scontrol show job 3181688
+JobId=3181688 JobName=lemur_l2_rerank
+   UserId=liming76(3165309) GroupId=liming76(3165309) MCS_label=N/A
+   Priority=1516341 Nice=0 Account=def-koudas QOS=normal
+   JobState=COMPLETING Reason=None Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:01:40 TimeLimit=01:00:00 TimeMin=N/A
+   SubmitTime=2026-12-22T05:54:56 EligibleTime=2026-12-22T05:55:06
+   AccrueTime=2026-12-22T05:55:06
+   StartTime=2026-12-22T05:55:06 EndTime=2026-12-22T05:56:46 Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-22T05:55:06 Scheduler=Main
+   Partition=compute AllocNode:Sid=tri-login02:4092566
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=tri0092
+   BatchHost=tri0092
+   NumNodes=1 NumCPUs=192 NumTasks=1 CPUs/Task=192 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=192,mem=767000M,node=1,billing=192
+   AllocTRES=cpu=192,mem=767000M,node=1,billing=192
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=192 MinMemoryNode=767000M MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=NO Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null)
+   Command=/scratch/liming76/lemur_lotte/eval_rerank_l2.sbatch
+   SubmitLine=SBATCH --comment /opt/slurm/bin/sbatch eval_rerank_l2.sbatch eval_rerank_l2.sbatch
+   WorkDir=/scratch/liming76/lemur_lotte
+   Comment=/opt/slurm/bin/sbatch eval_rerank_l2.sbatch
+   StdErr=
+   StdIn=/dev/null
+   StdOut=/scratch/liming76/lemur_lotte/logs/lemur_l2_rerank-3181688.out
+   TresPerTask=cpu=192
+
+sacct -j 3181688
+JobID           JobName    Account    Elapsed  MaxVMSize     MaxRSS  SystemCPU    UserCPU ExitCode 
+------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- -------- 
+3181688      lemur_l2_+ def-koudas   00:01:40                         00:00:00   00:00:00      0:0 
+3181688.bat+      batch def-koudas   00:01:40                         00:00:00   00:00:00      0:0 
+3181688.ext+     extern def-koudas   00:01:40                         00:00:00   00:00:00      0:0 
+

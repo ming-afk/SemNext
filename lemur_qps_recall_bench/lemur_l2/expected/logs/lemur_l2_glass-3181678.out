@@ -1,0 +1,57 @@
+W (268893, 2048) feats (417, 2048)
+CPU features 0.1603085994720459 s; max abs diff vs saved 4.76837158203125e-07
+feature per-query median ms 0.2448558807373047
+SymCalibrator calibration done, max = 2.934932
+Indexing. 268893 items
+3.719% [||                                                          ] 70447 vectors/s, finished 10000/268893, 0m3s3.721% [||                                                          ] 70473 vectors/s, finished 10005/268893, 0m3s3.719% [||                                                          ] 70453 vectors/s, finished 10001/268893, 0m3s3.722% [||                                                          ] 70487 vectors/s, finished 10007/268893, 0m3s3.720% [||                                                          ] 70461 vectors/s, finished 10002/268893, 0m3s3.722% [||                                                          ] 70493 vectors/s, finished 10009/268893, 0m3s3.723% [||                                                          ] 70506 vectors/s, finished 10011/268893, 0m3s3.723% [||                                                          ] 70496 vectors/s, finished 10012/268893, 0m3s3.721% [||                                                          ] 70480 vectors/s, finished 10006/268893, 0m3s3.723% [||                                                          ] 70500 vectors/s, finished 10010/268893, 0m3s3.720% [||                                                          ] 70474 vectors/s, finished 10004/268893, 0m3s3.720% [||                                                          ] 70468 vectors/s, finished 10003/268893, 0m3s3.722% [||                                                          ] 70489 vectors/s, finished 10008/268893, 0m3s7.441% [||||                                                        ] 30461 vectors/s, finished 20008/268893, 0m8s7.442% [||||                                                        ] 30451 vectors/s, finished 20010/268893, 0m8s7.441% [||||                                                        ] 30460 vectors/s, finished 20009/268893, 0m8s7.442% [||||                                                        ] 30450 vectors/s, finished 20011/268893, 0m8s7.442% [||||                                                        ] 30446 vectors/s, finished 20012/268893, 0m8s11.161% [||||||                                                      ] 8860 vectors/s, finished 30012/268893, 0m26s14.880% [||||||||                                                    ] 5433 vectors/s, finished 40012/268893, 0m42s18.599% [|||||||||||                                                 ] 4612 vectors/s, finished 50012/268893, 0m47s22.318% [|||||||||||||                                               ] 11976 vectors/s, finished 60012/268893, 0m17s26.037% [|||||||||||||||                                             ] 8739 vectors/s, finished 70012/268893, 0m22s26.038% [|||||||||||||||                                             ] 8740 vectors/s, finished 70014/268893, 0m22s26.037% [|||||||||||||||                                             ] 8739 vectors/s, finished 70013/268893, 0m22s26.038% [|||||||||||||||                                             ] 8741 vectors/s, finished 70015/268893, 0m22s29.757% [|||||||||||||||||                                           ] 8831 vectors/s, finished 80015/268893, 0m21s29.758% [|||||||||||||||||                                           ] 8832 vectors/s, finished 80017/268893, 0m21s29.758% [|||||||||||||||||                                           ] 8832 vectors/s, finished 80016/268893, 0m21s33.477% [||||||||||||||||||||                                        ] 11274 vectors/s, finished 90016/268893, 0m15s33.477% [||||||||||||||||||||                                        ] 11274 vectors/s, finished 90017/268893, 0m15s37.196% [||||||||||||||||||||||                                      ] 12397 vectors/s, finished 100017/268893, 0m13s37.196% [||||||||||||||||||||||                                      ] 12397 vectors/s, finished 100018/268893, 0m13s37.197% [||||||||||||||||||||||                                      ] 12399 vectors/s, finished 100019/268893, 0m13s37.197% [||||||||||||||||||||||                                      ] 12399 vectors/s, finished 100020/268893, 0m13s37.197% [||||||||||||||||||||||                                      ] 12400 vectors/s, finished 100021/268893, 0m13s40.916% [||||||||||||||||||||||||                                    ] 12212 vectors/s, finished 110021/268893, 0m13s40.917% [||||||||||||||||||||||||                                    ] 12213 vectors/s, finished 110022/268893, 0m13s40.917% [||||||||||||||||||||||||                                    ] 12214 vectors/s, finished 110023/268893, 0m13s40.917% [||||||||||||||||||||||||                                    ] 12215 vectors/s, finished 110024/268893, 0m13s40.918% [||||||||||||||||||||||||                                    ] 91906296 vectors/s, finished 110025/268893, 0m0s44.637% [||||||||||||||||||||||||||                                  ] 10957 vectors/s, finished 120025/268893, 0m13s44.637% [||||||||||||||||||||||||||                                  ] 10958 vectors/s, finished 120026/268893, 0m13s44.638% [||||||||||||||||||||||||||                                  ] 10960 vectors/s, finished 120028/268893, 0m13s44.637% [||||||||||||||||||||||||||                                  ] 10959 vectors/s, finished 120027/268893, 0m13s48.356% [|||||||||||||||||||||||||||||                               ] 7610 vectors/s, finished 130027/268893, 0m18s52.075% [|||||||||||||||||||||||||||||||                             ] 7407 vectors/s, finished 140027/268893, 0m17s55.794% [|||||||||||||||||||||||||||||||||                           ] 7518 vectors/s, finished 150027/268893, 0m15s59.513% [|||||||||||||||||||||||||||||||||||                         ] 7494 vectors/s, finished 160027/268893, 0m14s63.232% [|||||||||||||||||||||||||||||||||||||                       ] 7637 vectors/s, finished 170027/268893, 0m12s63.233% [|||||||||||||||||||||||||||||||||||||                       ] 7638 vectors/s, finished 170029/268893, 0m12s63.233% [|||||||||||||||||||||||||||||||||||||                       ] 7638 vectors/s, finished 170028/268893, 0m12s66.952% [||||||||||||||||||||||||||||||||||||||||                    ] 8189 vectors/s, finished 180028/268893, 0m10s66.952% [||||||||||||||||||||||||||||||||||||||||                    ] 8189 vectors/s, finished 180029/268893, 0m10s70.671% [||||||||||||||||||||||||||||||||||||||||||                  ] 8085 vectors/s, finished 190029/268893, 0m9s70.672% [||||||||||||||||||||||||||||||||||||||||||                  ] 116086352 vectors/s, finished 190031/268893, 0m0s70.671% [||||||||||||||||||||||||||||||||||||||||||                  ] 8085 vectors/s, finished 190030/268893, 0m9s74.390% [||||||||||||||||||||||||||||||||||||||||||||                ] 7950 vectors/s, finished 200030/268893, 0m8s78.109% [||||||||||||||||||||||||||||||||||||||||||||||              ] 6673 vectors/s, finished 210030/268893, 0m8s78.110% [||||||||||||||||||||||||||||||||||||||||||||||              ] 6674 vectors/s, finished 210031/268893, 0m8s81.828% [|||||||||||||||||||||||||||||||||||||||||||||||||           ] 6579 vectors/s, finished 220031/268893, 0m7s85.547% [|||||||||||||||||||||||||||||||||||||||||||||||||||         ] 7269 vectors/s, finished 230031/268893, 0m5s89.266% [|||||||||||||||||||||||||||||||||||||||||||||||||||||       ] 7188 vectors/s, finished 240031/268893, 0m4s92.985% [|||||||||||||||||||||||||||||||||||||||||||||||||||||||     ] 5223 vectors/s, finished 250031/268893, 0m3s96.704% [||||||||||||||||||||||||||||||||||||||||||||||||||||||||||  ] 5413 vectors/s, finished 260031/268893, 0m1sgraph built in 33.935593366622925 s
+ef 16 batch 0.02217555046081543 s  qps 18804.493748051307
+ef 32 batch 0.024670124053955078 s  qps 16903.03620233102
+ef 64 batch 0.0410459041595459 s  qps 10159.357152399816
+ef 128 batch 0.061260223388671875 s  qps 6807.027087614422
+ef 256 batch 0.10134506225585938 s  qps 4114.655324274476
+single-thread search ef64 median ms {'median_ms': 8.078336715698242, 'mean_ms': 8.07348887125651}
+saved /scratch/liming76/lemur_lotte/run_l2/glass_candidates.npz
+Degree Statistics: Range = 64, Max = 64, Min = 6, Avg = 48.014515
+[2K100 % completed, 7973 vectors/s, elapsed 33.73s
+Starting quantizer training
+SymCalibrator calibration done, max = 2.934932
+Done quantizer training, cost 0.20s
+
+scontrol show job 3181678
+JobId=3181678 JobName=lemur_l2_glass
+   UserId=liming76(3165309) GroupId=liming76(3165309) MCS_label=N/A
+   Priority=1516341 Nice=0 Account=def-koudas QOS=normal
+   JobState=COMPLETING Reason=None Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:01:02 TimeLimit=01:00:00 TimeMin=N/A
+   SubmitTime=2026-12-22T05:52:13 EligibleTime=2026-12-22T05:52:13
+   AccrueTime=2026-12-22T05:52:13
+   StartTime=2026-12-22T05:52:14 EndTime=2026-12-22T05:53:16 Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-22T05:52:14 Scheduler=Main
+   Partition=compute AllocNode:Sid=tri-login02:4050818
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=tri0092
+   BatchHost=tri0092
+   NumNodes=1 NumCPUs=192 NumTasks=1 CPUs/Task=192 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=192,mem=767000M,node=1,billing=192
+   AllocTRES=cpu=192,mem=767000M,node=1,billing=192
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=192 MinMemoryNode=767000M MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=NO Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null)
+   Command=/scratch/liming76/lemur_lotte/eval_glass_l2.sbatch
+   SubmitLine=SBATCH --comment /opt/slurm/bin/sbatch eval_glass_l2.sbatch eval_glass_l2.sbatch
+   WorkDir=/scratch/liming76/lemur_lotte
+   Comment=/opt/slurm/bin/sbatch eval_glass_l2.sbatch
+   StdErr=
+   StdIn=/dev/null
+   StdOut=/scratch/liming76/lemur_lotte/logs/lemur_l2_glass-3181678.out
+   TresPerTask=cpu=192
+
+sacct -j 3181678
+JobID           JobName    Account    Elapsed  MaxVMSize     MaxRSS  SystemCPU    UserCPU ExitCode 
+------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- -------- 
+3181678      lemur_l2_+ def-koudas   00:01:02                         00:00:00   00:00:00      0:0 
+3181678.bat+      batch def-koudas   00:01:02                         00:00:00   00:00:00      0:0 
+3181678.ext+     extern def-koudas   00:01:02                         00:00:00   00:00:00      0:0 
+

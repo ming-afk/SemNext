@@ -3,6 +3,7 @@
 #include "visited_list_pool.h"
 #include "hnswlib.h"
 #include <atomic>
+#include <cmath>
 #include <random>
 #include <stdlib.h>
 #include <assert.h>
@@ -66,6 +67,10 @@ class HierarchicalNSW : public AlgorithmInterface<dist_t> {
     mutable std::atomic<long> metric_hops{0};
 
     bool allow_replace_deleted_ = false;  // flag to replace deleted elements (marked as deleted) during insertions
+
+    // Optional level-0 edge lengths (Euclidean, row-major [node][maxM0_]) for
+    // triangle-inequality pruning during graph search.
+    const float* neighbor_edge_length_ = nullptr;
 
     std::mutex deleted_elements_lock;  // lock for deleted_elements
     std::unordered_set<tableint> deleted_elements;  // contains internal ids of deleted elements
@@ -169,6 +174,18 @@ class HierarchicalNSW : public AlgorithmInterface<dist_t> {
         }
     };
 
+    struct CompareByFirstMin {
+        constexpr bool operator()(
+            std::pair<dist_t, tableint> const& a,
+            std::pair<dist_t, tableint> const& b) const noexcept {
+            return a.first > b.first;  // smallest distance on top
+        }
+    };
+
+    using MemQueue = std::priority_queue<
+        std::pair<dist_t, tableint>,
+        std::vector<std::pair<dist_t, tableint>>,
+        CompareByFirstMin>;
 
     void setEf(size_t ef) {
         ef_ = ef;
@@ -313,7 +330,9 @@ class HierarchicalNSW : public AlgorithmInterface<dist_t> {
         const void *data_point,
         size_t ef,
         BaseFilterFunctor* isIdAllowed = nullptr,
-        BaseSearchStopCondition<dist_t>* stop_condition = nullptr) const {
+        BaseSearchStopCondition<dist_t>* stop_condition = nullptr,
+        MemQueue* mem = nullptr,
+        std::vector<std::pair<tableint, dist_t>>* trace = nullptr) const {
         VisitedList *vl = visited_list_pool_->getFreeVisitedList();
         vl_type *visited_array = vl->mass;
         vl_type visited_array_tag = vl->curV;
@@ -326,6 +345,9 @@ class HierarchicalNSW : public AlgorithmInterface<dist_t> {
             (!isMarkedDeleted(ep_id) && ((!isIdAllowed) || (*isIdAllowed)(getExternalLabel(ep_id))))) {
             char* ep_data = getDataByInternalId(ep_id);
             dist_t dist = fstdistfunc_(data_point, ep_data, dist_func_param_);
+            if (trace != nullptr) {
+                trace->emplace_back(ep_id, dist);
+            }
             lowerBound = dist;
             top_candidates.emplace(dist, ep_id);
             if (!bare_bone_search && stop_condition) {
@@ -385,8 +407,19 @@ class HierarchicalNSW : public AlgorithmInterface<dist_t> {
                 if (!(visited_array[candidate_id] == visited_array_tag)) {
                     visited_array[candidate_id] = visited_array_tag;
 
+                    if (neighbor_edge_length_ != nullptr && top_candidates.size() >= ef) {
+                        const float edge = neighbor_edge_length_[
+                            static_cast<size_t>(current_node_id) * maxM0_ + (j - 1)];
+                        const float lb = std::fabs(std::sqrt(candidate_dist) - edge);
+                        const float lb_sq = lb * lb;
+                        if (lb_sq * (1.0f - 1e-5f) - 1e-6f > lowerBound)
+                            continue;
+                    }
                     char *currObj1 = (getDataByInternalId(candidate_id));
                     dist_t dist = fstdistfunc_(data_point, currObj1, dist_func_param_);
+                    if (trace != nullptr) {
+                        trace->emplace_back(static_cast<tableint>(candidate_id), dist);
+                    }
 
                     bool flag_consider_candidate;
                     if (!bare_bone_search && stop_condition) {
@@ -418,10 +451,22 @@ class HierarchicalNSW : public AlgorithmInterface<dist_t> {
                             flag_remove_extra = top_candidates.size() > ef;
                         }
                         while (flag_remove_extra) {
-                            tableint id = top_candidates.top().second;
+                            auto removed = top_candidates.top();
+                            tableint id = removed.second;
+
                             top_candidates.pop();
+
+                            // Semantic-next baseline:
+                            // remember every node evicted from the result heap.
+                            if (mem != nullptr) {
+                                mem->push(removed);
+                            }
+
                             if (!bare_bone_search && stop_condition) {
-                                stop_condition->remove_point_from_result(getExternalLabel(id), getDataByInternalId(id), dist);
+                                stop_condition->remove_point_from_result(
+                                    getExternalLabel(id),
+                                    getDataByInternalId(id),
+                                    dist);
                                 flag_remove_extra = stop_condition->should_remove_extra();
                             } else {
                                 flag_remove_extra = top_candidates.size() > ef;
@@ -1265,6 +1310,179 @@ class HierarchicalNSW : public AlgorithmInterface<dist_t> {
         return cur_c;
     }
 
+    // ************ search and return mem ************
+    struct CompareExternalByFirstMin {
+        constexpr bool operator()(
+            std::pair<dist_t, labeltype> const& a,
+            std::pair<dist_t, labeltype> const& b) const noexcept {
+            return a.first > b.first;
+        }
+    };
+
+    using ExternalMemQueue = std::priority_queue<
+        std::pair<dist_t, labeltype>,
+        std::vector<std::pair<dist_t, labeltype>>,
+        CompareExternalByFirstMin>;
+
+    struct SearchWithMemoryResult {
+        std::priority_queue<std::pair<dist_t, labeltype>> results;
+        ExternalMemQueue mem;
+
+        // Every query-to-node distance computation, in execution order.
+        // Labels are external labels so Python can directly match trace points
+        // to returned next() results.
+        std::vector<std::pair<labeltype, dist_t>> trace;
+    };
+
+
+    SearchWithMemoryResult
+    searchKnnWithMemory(
+        const void *query_data,
+        size_t k,
+        BaseFilterFunctor* isIdAllowed = nullptr) const {
+
+        SearchWithMemoryResult output;
+
+        if (cur_element_count == 0)
+            return output;
+
+        tableint currObj = enterpoint_node_;
+
+        std::vector<std::pair<tableint, dist_t>> internal_trace;
+
+        dist_t curdist = fstdistfunc_(
+            query_data,
+            getDataByInternalId(enterpoint_node_),
+            dist_func_param_);
+
+        internal_trace.emplace_back(enterpoint_node_, curdist);
+
+        // Normal HNSW greedy search through upper layers.
+        for (int level = maxlevel_; level > 0; level--) {
+            bool changed = true;
+
+            while (changed) {
+                changed = false;
+
+                unsigned int *data =
+                    (unsigned int *) get_linklist(currObj, level);
+
+                int size = getListCount(data);
+                tableint *datal = (tableint *) (data + 1);
+
+                for (int i = 0; i < size; i++) {
+                    tableint cand = datal[i];
+
+                    dist_t d = fstdistfunc_(
+                        query_data,
+                        getDataByInternalId(cand),
+                        dist_func_param_);
+
+                    internal_trace.emplace_back(cand, d);
+
+                    if (d < curdist) {
+                        curdist = d;
+                        currObj = cand;
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+        MemQueue internal_mem;
+
+        std::priority_queue<
+            std::pair<dist_t, tableint>,
+            std::vector<std::pair<dist_t, tableint>>,
+            CompareByFirst>
+            top_candidates;
+
+        bool bare_bone_search = !num_deleted_ && !isIdAllowed;
+
+        size_t ef = std::max(ef_, k);
+
+        if (bare_bone_search) {
+            top_candidates = searchBaseLayerST<true>(
+                currObj,
+                query_data,
+                ef,
+                isIdAllowed,
+                nullptr,
+                &internal_mem,
+                &internal_trace);
+        } else {
+            top_candidates = searchBaseLayerST<false>(
+                currObj,
+                query_data,
+                ef,
+                isIdAllowed,
+                nullptr,
+                &internal_mem,
+                &internal_trace);
+        }
+
+        /*
+        * IMPORTANT:
+        *
+        * searchBaseLayerST returns up to ef candidates,
+        * but the user only receives k.
+        *
+        * Therefore the remaining ef-k candidates must ALSO
+        * enter mem.
+        */
+        while (top_candidates.size() > k) {
+            internal_mem.push(top_candidates.top());
+            top_candidates.pop();
+        }
+
+        // Returned k results.
+        while (!top_candidates.empty()) {
+            auto candidate = top_candidates.top();
+            top_candidates.pop();
+
+            output.results.emplace(
+                candidate.first,
+                getExternalLabel(candidate.second));
+        }
+
+        // Convert internal IDs -> external labels.
+        while (!internal_mem.empty()) {
+            auto candidate = internal_mem.top();
+            internal_mem.pop();
+
+            output.mem.emplace(
+                candidate.first,
+                getExternalLabel(candidate.second));
+        }
+
+        output.trace.reserve(internal_trace.size());
+        for (const auto& item : internal_trace) {
+            output.trace.emplace_back(
+                getExternalLabel(item.first),
+                item.second);
+        }
+
+        return output;
+    }
+
+    bool semanticNext(
+        ExternalMemQueue& mem,
+        labeltype& label,
+        dist_t& distance) {
+
+        if (mem.empty())
+            return false;
+
+        auto next = mem.top();
+        mem.pop();
+
+        distance = next.first;
+        label = next.second;
+
+        return true;
+    }
+
+    // ************ search and return mem ************
 
     std::priority_queue<std::pair<dist_t, labeltype >>
     searchKnn(const void *query_data, size_t k, BaseFilterFunctor* isIdAllowed = nullptr) const {

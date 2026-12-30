@@ -1,0 +1,69 @@
+W (268893, 2048) feats (417, 2048)
+W norm min/median/mean/max 5.250959873199463 9.484319686889648 9.472525596618652 12.944972038269043
+q norm min/median/mean/max 4.278302192687988 4.614649295806885 4.628468990325928 5.520355224609375
+dots 0.18450927734375
+ip topk 0.03510260581970215
+ip recall@10 in top-100: 0.7789
+ip recall@10 in top-200: 0.8525
+ip recall@10 in top-500: 0.9101
+ip recall@10 in top-1000: 0.9439
+ip recall@10 in top-2000: 0.9638
+ip recall@10 in top-5000: 0.9823
+ip recall@100 in top-100: 0.4508
+ip recall@100 in top-200: 0.6050
+ip recall@100 in top-500: 0.7603
+ip recall@100 in top-1000: 0.8373
+ip recall@100 in top-2000: 0.8899
+ip recall@100 in top-5000: 0.9392
+l2 topk 0.01592230796813965
+l2 recall@10 in top-100: 0.0014
+l2 recall@10 in top-200: 0.0017
+l2 recall@10 in top-500: 0.0036
+l2 recall@10 in top-1000: 0.0062
+l2 recall@10 in top-2000: 0.0110
+l2 recall@10 in top-5000: 0.0278
+l2 recall@100 in top-100: 0.0006
+l2 recall@100 in top-200: 0.0010
+l2 recall@100 in top-500: 0.0026
+l2 recall@100 in top-1000: 0.0049
+l2 recall@100 in top-2000: 0.0090
+l2 recall@100 in top-5000: 0.0206
+
+scontrol show job 3202048
+JobId=3202048 JobName=lemur_l2_metric
+   UserId=liming76(3165309) GroupId=liming76(3165309) MCS_label=N/A
+   Priority=1599305 Nice=0 Account=def-koudas QOS=normal
+   JobState=COMPLETING Reason=None Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:17 TimeLimit=00:30:00 TimeMin=N/A
+   SubmitTime=2026-12-24T00:31:07 EligibleTime=2026-12-24T00:31:07
+   AccrueTime=2026-12-24T00:31:07
+   StartTime=2026-12-24T00:34:07 EndTime=2026-12-24T00:34:24 Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-24T00:34:07 Scheduler=Main
+   Partition=compute AllocNode:Sid=tri-login06:3975192
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=tri0034
+   BatchHost=tri0034
+   NumNodes=1 NumCPUs=192 NumTasks=1 CPUs/Task=192 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=192,mem=767000M,node=1,billing=192
+   AllocTRES=cpu=192,mem=767000M,node=1,billing=192
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=192 MinMemoryNode=767000M MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=NO Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null)
+   Command=/scratch/liming76/lemur_lotte/eval_retrieval_metric_l2_cpu.sbatch
+   SubmitLine=SBATCH --comment /opt/slurm/bin/sbatch --export=NONE --get-user-env eval_retrieval_metric_l2_cpu.sbatch --export=NONE --get-user-env eval_retrieval_metric_l2_cpu.sbatch
+   WorkDir=/scratch/liming76/lemur_lotte
+   Comment=/opt/slurm/bin/sbatch --export=NONE --get-user-env eval_retrieval_metric_l2_cpu.sbatch
+   StdErr=
+   StdIn=/dev/null
+   StdOut=/scratch/liming76/lemur_lotte/logs/lemur_l2_metric-3202048.out
+   TresPerTask=cpu=192
+
+sacct -j 3202048
+JobID           JobName    Account    Elapsed  MaxVMSize     MaxRSS  SystemCPU    UserCPU ExitCode 
+------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- -------- 
+3202048      lemur_l2_+ def-koudas   00:00:17                         00:00:00   00:00:00      0:0 
+3202048.bat+      batch def-koudas   00:00:17                         00:00:00   00:00:00      0:0 
+3202048.ext+     extern def-koudas   00:00:17                         00:00:00   00:00:00      0:0 
+
